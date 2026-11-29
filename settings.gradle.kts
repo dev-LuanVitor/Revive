@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "OtimizadorLite"
+rootProject.name = "Revive"
 include(":app")

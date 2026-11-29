@@ -1,38 +1,26 @@
-# Otimizador Lite v0.3 (Android)
+# Revive v0.4 (Android)
 
-App leve (só a biblioteca do Shizuku) que diagnostica armazenamento, RAM, animações e apps pouco usados,
-e leva você direto às telas de Ajustes certas.
+Diagnóstico e ajustes para celulares ficarem mais ágeis, com reversão de tudo que é alterado.
 
 ## Como gerar o APK
 
-### Opção A: Android Studio (mais simples)
-1. Instale o Android Studio e use **File > Open** na pasta `OtimizadorLite`.
-2. Espere o *Gradle Sync* terminar.
-3. **Build > Build App Bundle(s) / APK(s) > Build APK(s)**.
-4. O APK fica em `app/build/outputs/apk/`. Use o de `release` (menor e otimizado) ou o de `debug`.
+### Opção A: Android Studio
+1. **File > Open** na pasta `Revive`, espere o *Gradle Sync*.
+2. **Build > Build App Bundle(s) / APK(s) > Build APK(s)**.
+3. O APK fica em `app/build/outputs/apk/` (o de `release` é menor e otimizado).
 
 ### Opção B: sem instalar nada (GitHub Actions)
 1. Crie um repositório no GitHub e envie o conteúdo desta pasta.
-2. Abra a aba **Actions > Build APK** (roda sozinho a cada push).
-3. Ao terminar, baixe o artefato **otimizador-lite-apk**.
+2. Aba **Actions > Build APK** (roda a cada push) e baixe o artefato.
 
-## Instalar no celular
-Copie o `.apk`, abra e permita "instalar apps desconhecidos" quando o Android pedir.
+## O que há de novo na v0.4
+- **Nome e identidade:** Revive, logo nova, paleta #8BE4A5 / #111713 / #242C27 / #E8C779, formas de "folha" e títulos em serifa.
+- **Perfis inteligentes de apps:** seguro (recomendado), avançado (atenção, pede confirmação), protegido (só diagnóstico) e incerto (nenhuma ação). A classificação usa a função do app (launcher, teclado, telefone, SMS, acessibilidade, administrador do dispositivo), permissões, push, categoria e uso recente.
+- **Histórico e reversão:** toda alteração é registrada em SQLite (pacote, ação, estado anterior, estado aplicado, data, resultado, se é reversível). Antes de restaurar, o app confere o estado atual e não sobrescreve algo que você mudou depois. Cada ação indica se é reversível.
 
 ## Observações
-- O APK `release` desta versão é assinado com a chave de debug, só para testes. Para a Play Store será preciso uma chave própria.
-- A permissão `QUERY_ALL_PACKAGES` é restrita na Play Store e exigirá justificativa.
-- minSdk 24 (Android 7.0).
-
-## Modo avançado (Shizuku), novo na v0.2
-Precisa do app **Shizuku** instalado e ativo:
-- Android 11+: inicie pelo próprio Shizuku, com depuração sem fio.
-- Android 7 a 10: exige um computador com adb a cada reinicialização, ou root.
-
-Ações: animações 0,5x/1x, limpar cache de todos os apps (`pm trim-caches`), manutenção do armazenamento
-(`sm idle-maint run`), compilação otimizada dos apps (`cmd package compile`), diagnóstico de CPU/RAM
-(`dumpsys`) e restrição reversível de apps parados em segundo plano (`cmd appops`, Android 8+).
-
-## Histórico
-- v0.2: modo avançado com Shizuku; corrigido erro de compilação da v0.1 (`availableBytes`).
-- v0.3: novo visual (índice de fluidez, cartões, tema claro/escuro, ações em blocos, ícones dos apps).
+- O histórico usa `SQLiteOpenHelper` direto (sem Room) para manter o app leve.
+- O `applicationId` continua `com.otimizador.lite` para a v0.4 instalar por cima da anterior. Troque antes de publicar.
+- O APK `release` é assinado com a chave de debug, só para testes.
+- `QUERY_ALL_PACKAGES` é restrita na Play Store e exigirá justificativa.
+- Modo avançado: precisa do app Shizuku (Android 11+ por depuração sem fio; Android 7 a 10 exige computador com adb ou root).

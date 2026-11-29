@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="revive_bg">#111713</color>
+    <color name="revive_card">#242C27</color>
+    <color name="revive_mint">#8BE4A5</color>
+    <color name="revive_gold">#E8C779</color>
+</resources>
