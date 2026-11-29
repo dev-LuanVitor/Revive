@@ -1,4 +1,4 @@
-# Otimizador Lite v0.2 (Android)
+# Otimizador Lite v0.3 (Android)
 
 App leve (só a biblioteca do Shizuku) que diagnostica armazenamento, RAM, animações e apps pouco usados,
 e leva você direto às telas de Ajustes certas.
@@ -35,3 +35,4 @@ Ações: animações 0,5x/1x, limpar cache de todos os apps (`pm trim-caches`), 
 
 ## Histórico
 - v0.2: modo avançado com Shizuku; corrigido erro de compilação da v0.1 (`availableBytes`).
+- v0.3: novo visual (índice de fluidez, cartões, tema claro/escuro, ações em blocos, ícones dos apps).
