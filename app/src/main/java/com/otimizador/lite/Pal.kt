@@ -3,7 +3,7 @@ package com.otimizador.lite
 import android.graphics.Color
 
 /** Paleta do Revive: verde-musgo escuro, menta e dourado quente. */
-internal class Pal {
+class Pal {
     val bg = Color.parseColor("#111713")
     val card = Color.parseColor("#242C27")
     val brand = Color.parseColor("#8BE4A5")
