@@ -43,51 +43,32 @@ import java.util.Locale
  * Interface montada em código, sem bibliotecas de UI. Formas "de folha" (cantos assimétricos),
  * serifa nos destaques e paleta verde-musgo/menta/dourado.
  */
-class MainActivity : Activity() {
+class MainActivity : BaseActivity() {
 
-    private val pal = Pal()
-    private lateinit var scroll: ScrollView
-    private lateinit var root: LinearLayout
 
-    private val matchParent = ViewGroup.LayoutParams.MATCH_PARENT
-    private val wrapContent = ViewGroup.LayoutParams.WRAP_CONTENT
 
-    private val log by lazy { ChangeLog(this) }
-    private val ops by lazy { Ops(this, log) }
 
-    private var firstRender = true
-    private var animateNow = false
-    private var animIdx = 0
-    private var cardIdx = 0
-    private var tileFlip = false
+    internal var firstRender = true
 
     // Perfis de apps
-    private var profiles: List<AppProfile>? = null
-    private var profilesAt = 0L
-    private var profilesBusy = false
-    private var profilesWithUsage = false
-    private var restrictedPkgs: Set<String> = emptySet()
+    internal var profiles: List<AppProfile>? = null
+    internal var profilesAt = 0L
+    internal var profilesBusy = false
+    internal var profilesWithUsage = false
+    internal var restrictedPkgs: Set<String> = emptySet()
 
     // Painel de resultado do modo avançado
-    private var resTitle = ""
-    private var resBody = ""
-    private var resBusy = false
-    private var panelView: LinearLayout? = null
-    private var panelTitle: TextView? = null
-    private var panelBody: TextView? = null
-    private var panelSpin: ProgressBar? = null
+    internal var resTitle = ""
+    internal var resBody = ""
+    internal var resBusy = false
+    internal var panelView: LinearLayout? = null
+    internal var panelTitle: TextView? = null
+    internal var panelBody: TextView? = null
+    internal var panelSpin: ProgressBar? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-        root.setPadding(dp(18), dp(20), dp(18), dp(36))
-        scroll = ScrollView(this)
-        scroll.setBackgroundColor(pal.bg)
-        scroll.isVerticalScrollBarEnabled = false
-        scroll.addView(root)
-        setContentView(scroll)
-        styleBars()
+        setupScreen()
         ShizukuShell.listen { runOnUiThread { render() } }
     }
 
@@ -102,21 +83,9 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    @Suppress("DEPRECATION")
-    private fun styleBars() {
-        window.statusBarColor = pal.bg
-        window.navigationBarColor = pal.bg
-        if (Build.VERSION.SDK_INT >= 23) {
-            var f = window.decorView.systemUiVisibility
-            f = f and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
-            if (Build.VERSION.SDK_INT >= 26) f = f and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
-            window.decorView.systemUiVisibility = f
-        }
-    }
-
     // ============================== Perfis (análise em segundo plano) ==============================
 
-    private fun ensureProfiles() {
+    internal fun ensureProfiles() {
         if (profilesBusy) return
         val access = hasUsageAccess()
         val stale = profiles == null ||
@@ -141,24 +110,9 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    private fun loadUsage(): Map<String, Long>? {
-        return try {
-            val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-            val now = System.currentTimeMillis()
-            val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 7L * 24 * 3600 * 1000, now)
-            val m = HashMap<String, Long>()
-            if (stats != null) {
-                for (s in stats) m[s.packageName] = (m[s.packageName] ?: 0L) + s.totalTimeInForeground
-            }
-            if (m.isEmpty()) null else m
-        } catch (e: Exception) {
-            null
-        }
-    }
-
     // ============================== Tela ==============================
 
-    private fun render() {
+    internal fun render() {
         val keepY = scroll.scrollY
         animateNow = firstRender
         firstRender = false
@@ -220,6 +174,8 @@ class MainActivity : Activity() {
         if (battery >= 0) chips.addView(chip("🔋 $battery%"), chipLp())
         chips.addView(chip("Android ${Build.VERSION.RELEASE}"), chipLp())
 
+        toolsCards()
+
         // ---- recursos ----
         val rc = card("📊", "Recursos")
         rc.addView(metric("Armazenamento", "${fmt(total - free)} de ${fmt(total)}", storagePct, 75, 90))
@@ -236,7 +192,7 @@ class MainActivity : Activity() {
         shizukuCard(anim)
         historyCard()
 
-        val foot = tv("Revive v0.4", 11f, pal.sub)
+        val foot = tv("Revive v0.5", 11f, pal.sub)
         foot.gravity = Gravity.CENTER
         foot.setPadding(0, dp(20), 0, 0)
         root.addView(foot)
@@ -244,7 +200,20 @@ class MainActivity : Activity() {
         scroll.post { scroll.scrollTo(0, keepY) }
     }
 
-    private fun headerBar() {
+
+    internal fun toolsCards() {
+        val g = card("🛡", "Guardião", "● Novo")
+        g.addView(tv("Observa o celular em tempo real, descobre o que está causando lag e propõe correções. Nada acontece sem a sua aprovação.", 13.5f, pal.sub))
+        g.addView(pill("Abrir Guardião", true) { startActivity(Intent(this, GuardianActivity::class.java)) })
+        val c = card("🛠", "Ferramentas")
+        tileRow(
+            c,
+            tile("📁", "Arquivos", "Limpeza profunda e espaço") { startActivity(Intent(this, FilesActivity::class.java)) },
+            tile("📡", "Segundo plano", "Serviços desnecessários") { startActivity(Intent(this, BackgroundActivity::class.java)) }
+        )
+    }
+
+    internal fun headerBar() {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
@@ -261,7 +230,7 @@ class MainActivity : Activity() {
         root.addView(row)
     }
 
-    private fun heroCard(score: Int, scoreColor: Int, status: String, advice: String) {
+    internal fun heroCard(score: Int, scoreColor: Int, status: String, advice: String) {
         val hero = LinearLayout(this)
         hero.orientation = LinearLayout.VERTICAL
         hero.setPadding(dp(18), dp(18), dp(18), dp(18))
@@ -305,7 +274,7 @@ class MainActivity : Activity() {
         gauge.setScore(score.toFloat(), animateNow)
     }
 
-    private fun animationsCard(anim: Float) {
+    internal fun animationsCard(anim: Float) {
         val c = card("✨", "Fluidez")
         val good = anim <= 0.5f
         c.addView(metricLine("Escala de animação", "${"%.1f".format(anim)}x", if (good) pal.brand else pal.gold))
@@ -328,7 +297,7 @@ class MainActivity : Activity() {
 
     // ============================== Perfis de apps ==============================
 
-    private fun profilesCard() {
+    internal fun profilesCard() {
         val c = card("🌿", "Perfis de apps")
         if (!hasUsageAccess()) {
             c.addView(tv("Para classificar com segurança, o Revive considera também o uso recente. Os dados ficam só no seu celular.", 13.5f, pal.sub))
@@ -381,7 +350,7 @@ class MainActivity : Activity() {
             unknown, Profile.UNKNOWN)
     }
 
-    private fun profileSection(c: LinearLayout, color: Int, title: String, desc: String, apps: List<AppProfile>, kind: Profile) {
+    internal fun profileSection(c: LinearLayout, color: Int, title: String, desc: String, apps: List<AppProfile>, kind: Profile) {
         if (apps.isEmpty()) return
         val body = LinearLayout(this)
         body.orientation = LinearLayout.VERTICAL
@@ -405,7 +374,7 @@ class MainActivity : Activity() {
         c.addView(section(color, title, apps.size, body))
     }
 
-    private fun profileRow(a: AppProfile): LinearLayout {
+    internal fun profileRow(a: AppProfile): LinearLayout {
         val r = LinearLayout(this)
         r.orientation = LinearLayout.HORIZONTAL
         r.gravity = Gravity.CENTER_VERTICAL
@@ -444,7 +413,7 @@ class MainActivity : Activity() {
         return r
     }
 
-    private fun evaluate(a: AppProfile) {
+    internal fun evaluate(a: AppProfile) {
         val why = a.reasons.joinToString("\n") { "• $it" }
         confirm(
             "Restringir ${a.label}?",
@@ -455,7 +424,7 @@ class MainActivity : Activity() {
 
     // ============================== Modo avançado (Shizuku) ==============================
 
-    private fun shizukuCard(anim: Float) {
+    internal fun shizukuCard(anim: Float) {
         if (!ShizukuShell.running()) {
             val c = card("⚙", "Modo avançado")
             c.addView(tv("Libera ações que o Android normalmente bloqueia: restringir apps, limpar o cache de todos os apps, otimizar apps e acelerar animações. Funciona com o app Shizuku.", 13.5f, pal.sub))
@@ -534,7 +503,7 @@ class MainActivity : Activity() {
         applyResult()
     }
 
-    private fun applyResult() {
+    internal fun applyResult() {
         val p = panelView ?: return
         if (resTitle.isEmpty()) {
             p.visibility = View.GONE
@@ -547,27 +516,14 @@ class MainActivity : Activity() {
         panelSpin?.visibility = if (resBusy) View.VISIBLE else View.GONE
     }
 
-    private fun showResult(title: String, body: String, busy: Boolean) {
+    internal fun showResult(title: String, body: String, busy: Boolean) {
         resTitle = title
         resBody = body
         resBusy = busy
         applyResult()
     }
 
-    private fun toast(msg: String) {
-        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
-    }
-
-    private fun confirm(title: String, msg: String, okLabel: String, onOk: () -> Unit) {
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(title)
-            .setMessage(msg)
-            .setPositiveButton(okLabel) { _, _ -> onOk() }
-            .setNegativeButton("Cancelar", null)
-            .show()
-    }
-
-    private fun setAnimations(v: String) {
+    internal fun setAnimations(v: String) {
         showResult("Ajustando animações", "Aguarde…", true)
         Thread {
             val r = try {
@@ -587,7 +543,7 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    private fun restrictApps(list: List<AppProfile>, confirmFirst: Boolean) {
+    internal fun restrictApps(list: List<AppProfile>, confirmFirst: Boolean) {
         if (!ShizukuShell.granted()) {
             toast("Ative o Shizuku no Modo avançado para restringir apps.")
             return
@@ -608,7 +564,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun runRestrict(list: List<AppProfile>) {
+    internal fun runRestrict(list: List<AppProfile>) {
         showResult("Restringindo ${list.size} app(s)", "Aguarde…", true)
         Thread {
             val session = System.currentTimeMillis()
@@ -636,7 +592,7 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    private fun restoreFor(pkg: String) {
+    internal fun restoreFor(pkg: String) {
         val c = log.active().firstOrNull { it.pkg == pkg && it.action == "BG_RESTRICT" }
         if (c == null) {
             toast("Nenhuma restrição ativa encontrada para este app.")
@@ -645,12 +601,12 @@ class MainActivity : Activity() {
         restoreChanges(listOf(c))
     }
 
-    private fun restoreChanges(list: List<Change>) {
-        if (!ShizukuShell.granted()) {
+    internal fun restoreChanges(list: List<Change>) {
+        if (list.any { Ops.needsShell(it.action) } && !ShizukuShell.granted()) {
             toast("Conecte o Shizuku para restaurar.")
             return
         }
-        showResult("Restaurando…", "Aguarde…", true)
+        if (panelView != null) showResult("Restaurando…", "Aguarde…", true)
         Thread {
             val msgs = ArrayList<String>()
             for (c in list) {
@@ -664,14 +620,14 @@ class MainActivity : Activity() {
             }
             val text = msgs.joinToString("\n")
             runOnUiThread {
-                showResult("Restauração concluída", text, false)
+                if (panelView != null) showResult("Restauração concluída", text, false)
                 toast(text)
                 render()
             }
         }.start()
     }
 
-    private fun runShell(
+    internal fun runShell(
         title: String,
         cmd: String,
         showFreed: Boolean = false,
@@ -704,10 +660,10 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    private fun freeBytes(): Long = StatFs(Environment.getDataDirectory().path).availableBytes
+    internal fun freeBytes(): Long = StatFs(Environment.getDataDirectory().path).availableBytes
 
     /** Lê "dumpsys cpuinfo" + "@@@" + "dumpsys meminfo" e mostra os 5 maiores consumidores de cada. */
-    private fun parseDiag(out: String): String {
+    internal fun parseDiag(out: String): String {
         val parts = out.split("@@@")
         val cpu = Regex("""^\s*\+?([\d.]+)% (\d+)/([^:]+):""", RegexOption.MULTILINE)
             .findAll(parts[0]).take(5).map { "${it.groupValues[1]}%  ${it.groupValues[3]}" }.toList()
@@ -724,7 +680,7 @@ class MainActivity : Activity() {
         return sb.toString()
     }
 
-    private fun openShizuku() {
+    internal fun openShizuku() {
         try {
             val i = packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
                 ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/"))
@@ -735,7 +691,7 @@ class MainActivity : Activity() {
 
     // ============================== Histórico ==============================
 
-    private fun historyCard() {
+    internal fun historyCard() {
         val c = card("🕘", "Histórico de alterações")
         val all = try {
             log.recent(30)
@@ -770,21 +726,26 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun actionName(a: String): String = when (a) {
+    internal fun actionName(a: String): String = when (a) {
         "BG_RESTRICT" -> "Restrição de segundo plano"
         "ANIM_SCALE" -> "Escala de animações"
         "CACHE" -> "Limpeza de cache"
         "TRIM" -> "Manutenção do armazenamento"
         "COMPILE" -> "Otimização de compilação"
+        "FILE_TRASH" -> "Arquivos movidos para a lixeira"
+        "FILE_DELETE" -> "Arquivos apagados de vez"
+        "ORPHAN" -> "Sobras de apps desinstalados"
+        "CACHE_EXT" -> "Cache de apps (pasta externa)"
+        "BOOT_BLOCK" -> "Início automático bloqueado"
         else -> a
     }
 
-    private fun stateText(action: String, state: String): String {
+    internal fun stateText(action: String, state: String): String {
         if (action == "ANIM_SCALE") return state.substringBefore("|").replace('.', ',') + "x"
         return ops.human(state)
     }
 
-    private fun historyRow(e: Change): LinearLayout {
+    internal fun historyRow(e: Change): LinearLayout {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
         box.setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -802,6 +763,7 @@ class MainActivity : Activity() {
             "RESTORED" -> "Restaurado" to pal.brand
             "CHANGED" -> "Mudou depois" to pal.sub
             "FAILED" -> "Falhou" to pal.coral
+            "PURGED" -> "Lixeira esvaziada" to pal.sub
             else -> "Não reversível" to pal.sub
         }
         val chip = tv(chipText, 11.5f, chipColor, true)
@@ -824,7 +786,7 @@ class MainActivity : Activity() {
         return box
     }
 
-    private fun startLp(top: Int): LinearLayout.LayoutParams {
+    internal fun startLp(top: Int): LinearLayout.LayoutParams {
         val lp = LinearLayout.LayoutParams(wrapContent, wrapContent)
         lp.topMargin = top
         return lp
@@ -832,7 +794,7 @@ class MainActivity : Activity() {
 
     // ============================== Dados ==============================
 
-    private fun animScaleMax(): Float {
+    internal fun animScaleMax(): Float {
         val cr = contentResolver
         return listOf(
             Settings.Global.WINDOW_ANIMATION_SCALE,
@@ -842,317 +804,12 @@ class MainActivity : Activity() {
     }
 
     /** Retorna (temperatura em °C ou -1, nível da bateria em % ou -1). */
-    private fun batteryInfo(): Pair<Float, Int> {
+    internal fun batteryInfo(): Pair<Float, Int> {
         val i = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val t = i?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1) ?: -1
         val l = i?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val s = i?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
         val pct = if (l >= 0 && s > 0) l * 100 / s else -1
         return (if (t > 0) t / 10f else -1f) to pct
-    }
-
-    private fun hasUsageAccess(): Boolean {
-        val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        val mode = if (Build.VERSION.SDK_INT >= 29) {
-            appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
-        } else {
-            @Suppress("DEPRECATION")
-            appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
-        }
-        return mode == AppOpsManager.MODE_ALLOWED
-    }
-
-    private fun openSettings(action: String, pkg: String? = null, fallback: String = Settings.ACTION_SETTINGS) {
-        try {
-            val i = Intent(action)
-            if (pkg != null) i.data = Uri.parse("package:$pkg")
-            startActivity(i)
-        } catch (e: Exception) {
-            try {
-                startActivity(Intent(fallback))
-            } catch (e2: Exception) {
-            }
-        }
-    }
-
-    private fun fmt(bytes: Long): String = Formatter.formatShortFileSize(this, bytes)
-
-    private fun fmtDate(ms: Long): String = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(ms))
-
-    // ============================== Componentes visuais ==============================
-
-    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
-
-    private fun tv(text: String, sp: Float, color: Int, bold: Boolean = false, serif: Boolean = false): TextView {
-        val t = TextView(this)
-        t.text = text
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
-        t.setTextColor(color)
-        if (serif) {
-            t.typeface = Typeface.create("serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
-        } else {
-            t.typeface = Typeface.create(if (bold) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
-        }
-        t.setLineSpacing(0f, 1.12f)
-        t.setPadding(0, dp(2), 0, dp(2))
-        return t
-    }
-
-    private fun rounded(color: Int, radiusDp: Int): GradientDrawable {
-        val g = GradientDrawable()
-        g.setColor(color)
-        g.cornerRadius = dp(radiusDp).toFloat()
-        return g
-    }
-
-    /** Forma de "folha": cantos opostos grandes e os outros pequenos. */
-    private fun leaf(color: Int, big: Int, small: Int, flip: Boolean, border: Boolean): GradientDrawable {
-        val g = GradientDrawable()
-        g.setColor(color)
-        val b = dp(big).toFloat()
-        val s = dp(small).toFloat()
-        g.cornerRadii = if (flip) {
-            floatArrayOf(s, s, b, b, s, s, b, b)
-        } else {
-            floatArrayOf(b, b, s, s, b, b, s, s)
-        }
-        if (border) g.setStroke(dp(1), pal.stroke)
-        return g
-    }
-
-    private fun ripple(content: Drawable?, mask: Drawable): RippleDrawable =
-        RippleDrawable(ColorStateList.valueOf(pal.ripple), content, mask)
-
-    private fun animateIn(v: View) {
-        if (!animateNow) return
-        v.alpha = 0f
-        v.translationY = dp(14).toFloat()
-        v.animate().alpha(1f).translationY(0f).setDuration(300).setStartDelay(animIdx * 70L).start()
-        animIdx++
-    }
-
-    private fun card(icon: String? = null, title: String? = null, badge: String? = null): LinearLayout {
-        val c = LinearLayout(this)
-        c.orientation = LinearLayout.VERTICAL
-        c.setPadding(dp(18), dp(16), dp(18), dp(18))
-        c.background = leaf(pal.card, 30, 12, cardIdx % 2 == 1, true)
-        cardIdx++
-        val lp = LinearLayout.LayoutParams(matchParent, wrapContent)
-        lp.topMargin = dp(14)
-        root.addView(c, lp)
-        if (title != null) c.addView(header(icon ?: "", title, badge))
-        animateIn(c)
-        return c
-    }
-
-    private fun header(icon: String, title: String, badge: String?): LinearLayout {
-        val h = LinearLayout(this)
-        h.orientation = LinearLayout.HORIZONTAL
-        h.gravity = Gravity.CENTER_VERTICAL
-        val ic = tv(icon, 16f, pal.text)
-        ic.gravity = Gravity.CENTER
-        ic.setPadding(0, 0, 0, 0)
-        ic.background = leaf(pal.tonal, 14, 5, false, false)
-        h.addView(ic, LinearLayout.LayoutParams(dp(36), dp(36)))
-        val t = tv(title, 18f, pal.text, bold = true, serif = true)
-        val tlp = LinearLayout.LayoutParams(0, wrapContent, 1f)
-        tlp.leftMargin = dp(12)
-        h.addView(t, tlp)
-        if (badge != null) {
-            val b = tv(badge, 11.5f, pal.brand, true)
-            b.setPadding(dp(10), dp(4), dp(10), dp(4))
-            b.background = rounded(pal.mix(pal.card, pal.brand, 0.18f), 12)
-            h.addView(b)
-        }
-        val lp = LinearLayout.LayoutParams(matchParent, wrapContent)
-        lp.bottomMargin = dp(6)
-        h.layoutParams = lp
-        return h
-    }
-
-    private fun chip(text: String): TextView {
-        val t = tv(text, 12.5f, pal.sub)
-        t.setPadding(dp(12), dp(7), dp(12), dp(7))
-        t.background = rounded(pal.card, 20)
-        return t
-    }
-
-    private fun chipLp(): LinearLayout.LayoutParams {
-        val lp = LinearLayout.LayoutParams(wrapContent, wrapContent)
-        lp.rightMargin = dp(8)
-        return lp
-    }
-
-    private fun dot(color: Int): View {
-        val v = View(this)
-        val g = GradientDrawable()
-        g.shape = GradientDrawable.OVAL
-        g.setColor(color)
-        v.background = g
-        return v
-    }
-
-    private fun counter(n: Int, label: String, color: Int): LinearLayout {
-        val box = LinearLayout(this)
-        box.orientation = LinearLayout.VERTICAL
-        box.gravity = Gravity.CENTER_HORIZONTAL
-        val num = tv("$n", 26f, color, bold = true, serif = true)
-        num.gravity = Gravity.CENTER
-        box.addView(num)
-        val l = tv(label, 11.5f, pal.sub)
-        l.gravity = Gravity.CENTER
-        box.addView(l)
-        return box
-    }
-
-    /** Barra de progresso arredondada, sem ProgressBar do sistema. */
-    private fun meter(pct: Int, color: Int, heightDp: Int): LinearLayout {
-        val track = LinearLayout(this)
-        track.orientation = LinearLayout.HORIZONTAL
-        track.background = rounded(pal.track, heightDp)
-        track.clipToOutline = true
-        track.outlineProvider = ViewOutlineProvider.BACKGROUND
-        val p = pct.coerceIn(2, 100)
-        val fill = View(this)
-        fill.background = rounded(color, heightDp)
-        track.addView(fill, LinearLayout.LayoutParams(0, matchParent, p.toFloat()))
-        track.addView(View(this), LinearLayout.LayoutParams(0, matchParent, (100 - p).toFloat()))
-        return track
-    }
-
-    private fun metricLine(name: String, value: String, valueColor: Int): LinearLayout {
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.addView(tv(name, 14f, pal.text), LinearLayout.LayoutParams(0, wrapContent, 1f))
-        row.addView(tv(value, 14f, valueColor, true))
-        return row
-    }
-
-    private fun metric(name: String, value: String, pct: Int, warnAt: Int, badAt: Int): LinearLayout {
-        val color = if (pct >= badAt) pal.coral else if (pct >= warnAt) pal.gold else pal.brand
-        val box = LinearLayout(this)
-        box.orientation = LinearLayout.VERTICAL
-        box.addView(metricLine(name, value, pal.sub))
-        val lp = LinearLayout.LayoutParams(matchParent, dp(8))
-        lp.topMargin = dp(6)
-        lp.bottomMargin = dp(10)
-        box.addView(meter(pct, color, 8), lp)
-        return box
-    }
-
-    private fun pill(text: String, primary: Boolean, onClick: () -> Unit): TextView {
-        val t = tv(text, 14.5f, if (primary) pal.onBrand else pal.brand, true)
-        t.gravity = Gravity.CENTER
-        t.minHeight = dp(48)
-        t.setPadding(dp(18), dp(10), dp(18), dp(10))
-        val fill = rounded(if (primary) pal.brand else pal.tonal, 24)
-        t.background = ripple(fill, rounded(Color.WHITE, 24))
-        t.isClickable = true
-        t.isFocusable = true
-        t.setOnClickListener { onClick() }
-        val lp = LinearLayout.LayoutParams(matchParent, wrapContent)
-        lp.topMargin = dp(12)
-        t.layoutParams = lp
-        return t
-    }
-
-    private fun smallPill(text: String, color: Int, onClick: () -> Unit): TextView {
-        val t = tv(text, 12.5f, color, true)
-        t.gravity = Gravity.CENTER
-        t.setPadding(dp(12), dp(7), dp(12), dp(7))
-        t.background = ripple(rounded(pal.mix(pal.card, color, 0.18f), 16), rounded(Color.WHITE, 16))
-        t.isClickable = true
-        t.isFocusable = true
-        t.setOnClickListener { onClick() }
-        return t
-    }
-
-    private fun linkButton(text: String, onClick: () -> Unit): TextView {
-        val t = tv(text, 14f, pal.brand, true)
-        t.setPadding(dp(4), dp(10), dp(4), dp(10))
-        t.background = ripple(null, rounded(Color.WHITE, 10))
-        t.isClickable = true
-        t.isFocusable = true
-        t.setOnClickListener { onClick() }
-        val lp = LinearLayout.LayoutParams(wrapContent, wrapContent)
-        lp.topMargin = dp(4)
-        t.layoutParams = lp
-        return t
-    }
-
-    /** Link que mostra/esconde um conteúdo, sem redesenhar a tela. */
-    private fun collapsible(closedLabel: String, openLabel: String, content: View): LinearLayout {
-        val box = LinearLayout(this)
-        box.orientation = LinearLayout.VERTICAL
-        content.visibility = View.GONE
-        val link = linkButton(closedLabel) {}
-        link.setOnClickListener {
-            val show = content.visibility != View.VISIBLE
-            content.visibility = if (show) View.VISIBLE else View.GONE
-            link.text = if (show) openLabel else closedLabel
-        }
-        box.addView(link)
-        box.addView(content)
-        return box
-    }
-
-    /** Cabeçalho de seção com bolinha de cor e conteúdo recolhível. */
-    private fun section(color: Int, title: String, count: Int, body: View): LinearLayout {
-        val box = LinearLayout(this)
-        box.orientation = LinearLayout.VERTICAL
-        body.visibility = View.GONE
-        val head = LinearLayout(this)
-        head.orientation = LinearLayout.HORIZONTAL
-        head.gravity = Gravity.CENTER_VERTICAL
-        head.setPadding(dp(4), dp(12), dp(4), dp(12))
-        head.background = ripple(null, rounded(Color.WHITE, 12))
-        head.isClickable = true
-        head.isFocusable = true
-        val dlp = LinearLayout.LayoutParams(dp(10), dp(10))
-        dlp.rightMargin = dp(10)
-        head.addView(dot(color), dlp)
-        head.addView(tv(title, 14.5f, pal.text, true), LinearLayout.LayoutParams(0, wrapContent, 1f))
-        head.addView(tv("$count", 13f, pal.sub))
-        val chev = tv("  ▾", 13f, pal.sub)
-        head.addView(chev)
-        head.setOnClickListener {
-            val show = body.visibility != View.VISIBLE
-            body.visibility = if (show) View.VISIBLE else View.GONE
-            chev.text = if (show) "  ▴" else "  ▾"
-        }
-        box.addView(head)
-        box.addView(body)
-        return box
-    }
-
-    private fun tile(icon: String, title: String, sub: String, onClick: () -> Unit): LinearLayout {
-        val t = LinearLayout(this)
-        t.orientation = LinearLayout.VERTICAL
-        t.setPadding(dp(14), dp(14), dp(14), dp(14))
-        tileFlip = !tileFlip
-        t.background = ripple(leaf(pal.tonal, 22, 8, tileFlip, true), leaf(Color.WHITE, 22, 8, tileFlip, false))
-        t.isClickable = true
-        t.isFocusable = true
-        t.setOnClickListener { onClick() }
-        t.addView(tv(icon, 22f, pal.text))
-        val a = tv(title, 14.5f, pal.text, true)
-        a.setPadding(0, dp(8), 0, dp(2))
-        t.addView(a)
-        t.addView(tv(sub, 11.5f, pal.sub))
-        return t
-    }
-
-    private fun tileRow(parent: LinearLayout, a: View, b: View) {
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        val la = LinearLayout.LayoutParams(0, matchParent, 1f)
-        la.rightMargin = dp(5)
-        val lb = LinearLayout.LayoutParams(0, matchParent, 1f)
-        lb.leftMargin = dp(5)
-        row.addView(a, la)
-        row.addView(b, lb)
-        val lp = LinearLayout.LayoutParams(matchParent, wrapContent)
-        lp.topMargin = dp(10)
-        parent.addView(row, lp)
     }
 }

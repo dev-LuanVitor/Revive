@@ -68,6 +68,16 @@ class ChangeLog(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "revive
         writableDatabase.update("changes", cv, "action = ? AND pkg = ? AND status = 'ACTIVE'", arrayOf(action, pkg))
     }
 
+    /** Marca como esvaziada a lixeira de uma sessão (o arquivo não existe mais). */
+    @Synchronized
+    fun markPurged(applied: String) {
+        val cv = ContentValues()
+        cv.put("status", "PURGED")
+        writableDatabase.update(
+            "changes", cv, "action = 'FILE_TRASH' AND applied = ? AND status = 'ACTIVE'", arrayOf(applied)
+        )
+    }
+
     @Synchronized
     fun recent(limit: Int): List<Change> =
         read("SELECT $cols FROM changes WHERE status != 'REPLACED' ORDER BY id DESC LIMIT $limit")
