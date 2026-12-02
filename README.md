@@ -92,12 +92,6 @@ Este projeto está licenciado sob a GNU General Public License v3.0 (GPL-3.0).
 
 Você pode utilizar, modificar e distribuir o código, respeitando as condições da licença.
 
-Consulte o arquivo ""LICENSE"" (LICENSE) para conhecer os termos completos.
+Consulte o arquivo (LICENSE) para conhecer os termos completos.
 
-Filosofia
-
-O REVIVE nasceu de uma ideia simples: um smartphone não deveria se tornar descartável apenas porque ficou mais antigo.
-
-Queremos explorar maneiras de devolver controle, utilidade e autonomia aos dispositivos, prolongando sua vida útil por meio de software.
-
-REVIVE. Seu dispositivo merece continuar vivo.
+Revive.
