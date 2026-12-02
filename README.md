@@ -1,37 +1,103 @@
-# Revive v0.5 (Android)
+REVIVE
 
-Diagnóstico e ajustes para celulares ficarem mais ágeis, com reversão de tudo que é alterado.
+Dando uma nova vida aos smartphones.
 
-## Como gerar o APK
+O REVIVE é um projeto Android criado com uma proposta: combater a obsolescência de dispositivos e ajudar smartphones a continuarem úteis por mais tempo.
 
-### Opção A: Android Studio
-1. **File > Open** na pasta `Revive`, espere o *Gradle Sync*.
-2. **Build > Build App Bundle(s) / APK(s) > Build APK(s)**.
-3. O APK fica em `app/build/outputs/apk/` (o de `release` é menor e otimizado).
+A ideia é oferecer ferramentas de diagnóstico, gerenciamento e otimização, dando ao usuário mais controle sobre o próprio aparelho.
 
-### Opção B: sem instalar nada (GitHub Actions)
-1. Crie um repositório no GitHub e envie o conteúdo desta pasta.
-2. Aba **Actions > Build APK** (roda a cada push) e baixe o artefato.
+«Tecnologia não deveria ter prazo de validade.»
 
-## O que há de novo na v0.4
-- **Nome e identidade:** Revive, logo nova, paleta #8BE4A5 / #111713 / #242C27 / #E8C779, formas de "folha" e títulos em serifa.
-- **Perfis inteligentes de apps:** seguro (recomendado), avançado (atenção, pede confirmação), protegido (só diagnóstico) e incerto (nenhuma ação). A classificação usa a função do app (launcher, teclado, telefone, SMS, acessibilidade, administrador do dispositivo), permissões, push, categoria e uso recente.
-- **Histórico e reversão:** toda alteração é registrada em SQLite (pacote, ação, estado anterior, estado aplicado, data, resultado, se é reversível). Antes de restaurar, o app confere o estado atual e não sobrescreve algo que você mudou depois. Cada ação indica se é reversível.
+Sobre o projeto
 
-## O que há de novo na v0.5
-- **Arquivos** (tela `FilesActivity`): limpeza profunda com pré-visualização, resíduos identificáveis, arquivos grandes, análise de pastas, espaço por app e cache. Apagar manda para uma lixeira do Revive (7 dias) que permite restaurar.
-- **Segundo plano** (tela `BackgroundActivity`): apps que iniciam ao ligar e apps com serviços ativos, marcando os desnecessários. Dá para restringir o segundo plano ou bloquear o início automático, tudo reversível e registrado no Histórico. Apps essenciais nunca aparecem.
-- **Guardião** (tela `GuardianActivity`): monitora RAM, carga do processador, velocidade do disco, temperatura e armazenamento em tempo real, explica cada achado ("por que acho isso"), propõe correções que só são aplicadas com confirmação, mede o efeito e aprende o que ajuda no seu aparelho.
+O REVIVE reúne ferramentas para analisar o funcionamento do dispositivo, identificar possíveis desperdícios de recursos e permitir ajustes controlados pelo usuário.
 
-## Observações
-- O histórico usa `SQLiteOpenHelper` direto (sem Room) para manter o app leve.
-- O `applicationId` continua `com.otimizador.lite` para a v0.4 instalar por cima da anterior. Troque antes de publicar.
-- O APK `release` é assinado com a chave de debug, só para testes.
-- `QUERY_ALL_PACKAGES` é restrita na Play Store e exigirá justificativa.
-- Modo avançado: precisa do app Shizuku (Android 11+ por depuração sem fio; Android 7 a 10 exige computador com adb ou root).
-- v0.5: telas Arquivos, Segundo plano e Guardião registradas no manifesto, com as permissões de arquivos.
+Suas principais diretrizes são:
 
-## Limites conhecidos
-- O monitoramento do Guardião roda só enquanto a tela está aberta (poupa bateria). Um serviço em segundo plano fica para uma próxima versão.
-- A tela Arquivos usa "acesso a todos os arquivos" (Android 11+) ou a permissão de armazenamento (Android 7 a 10). A Play Store exige justificativa para esse acesso.
-- Restringir apps, bloquear início automático e ver serviços ativos exigem o Shizuku.
+- Controle: o usuário decide quais alterações serão aplicadas.
+- Transparência: cada recomendação deve explicar o motivo.
+- Reversibilidade: alterações compatíveis podem ser desfeitas.
+- Segurança: ações sensíveis exigem confirmação.
+
+Funcionalidades
+
+Diagnóstico e gerenciamento
+
+- Perfis de segurança para classificar aplicativos.
+- Identificação de aplicativos que podem ser desnecessários.
+- Histórico de alterações com possibilidade de restauração.
+- Verificação do estado atual antes de restaurar configurações.
+
+Gerenciamento de arquivos
+
+- Análise de arquivos grandes e pastas.
+- Identificação de resíduos.
+- Visualização do espaço ocupado por aplicativos e cache.
+- Lixeira interna com possibilidade de restauração por até 7 dias.
+
+Gerenciamento em segundo plano
+
+- Identificação de aplicativos iniciados com o sistema.
+- Visualização de serviços ativos.
+- Opções para restringir atividades em segundo plano.
+- Registro das alterações no histórico.
+
+Guardião
+
+Monitoramento de indicadores do dispositivo:
+
+- Memória RAM.
+- Carga do processador.
+- Velocidade do disco.
+- Temperatura.
+- Armazenamento.
+
+O Guardião apresenta possíveis problemas, explica suas recomendações e permite aplicar correções mediante confirmação.
+
+Requisitos e compatibilidade
+
+- Plataforma: Android.
+- Algumas operações avançadas dependem do Shizuku.
+- Android 11 ou superior: determinadas operações podem exigir depuração sem fio.
+- Android 7 a 10: algumas operações avançadas exigem ADB por computador ou acesso root.
+
+A disponibilidade das funções depende da versão do Android, do fabricante e das permissões concedidas.
+
+Compilação
+
+Android Studio
+
+1. Abra a pasta "Revive" no Android Studio.
+2. Aguarde a sincronização do Gradle.
+3. Acesse Build > Build App Bundle(s) / APK(s) > Build APK(s).
+4. Encontre o APK em "app/build/outputs/apk/".
+
+GitHub Actions
+
+1. Envie o código para um repositório GitHub.
+2. Acesse a aba Actions.
+3. Execute o workflow de compilação.
+4. Baixe o APK gerado nos artefatos da execução.
+
+Limitações conhecidas
+
+- O monitoramento do Guardião funciona enquanto sua tela está aberta.
+- O acesso a todos os arquivos depende de permissões específicas do Android.
+- Algumas operações de gerenciamento exigem Shizuku.
+- A distribuição pela Play Store pode exigir justificativas para permissões restritas.
+
+Licença
+
+Este projeto está licenciado sob a GNU General Public License v3.0 (GPL-3.0).
+
+Você pode utilizar, modificar e distribuir o código, respeitando as condições da licença.
+
+Consulte o arquivo ""LICENSE"" (LICENSE) para conhecer os termos completos.
+
+Filosofia
+
+O REVIVE nasceu de uma ideia simples: um smartphone não deveria se tornar descartável apenas porque ficou mais antigo.
+
+Queremos explorar maneiras de devolver controle, utilidade e autonomia aos dispositivos, prolongando sua vida útil por meio de software.
+
+REVIVE. Seu dispositivo merece continuar vivo.
